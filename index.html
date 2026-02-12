@@ -7,12 +7,74 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
+    <!-- Setup Screen -->
+    <div id="setup-screen" class="container setup-screen">
         <header>
             <h1>Memory Game</h1>
+            <p class="subtitle">Choose your difficulty and theme</p>
+        </header>
+
+        <main class="setup-main">
+            <div class="setup-section">
+                <h2>Select Difficulty</h2>
+                <div class="difficulty-options">
+                    <button class="option-btn" data-difficulty="easy">
+                        <span class="option-title">Easy</span>
+                        <span class="option-desc">4×4 (8 pairs)</span>
+                    </button>
+                    <button class="option-btn" data-difficulty="medium">
+                        <span class="option-title">Medium</span>
+                        <span class="option-desc">6×6 (18 pairs)</span>
+                    </button>
+                    <button class="option-btn" data-difficulty="hard">
+                        <span class="option-title">Hard</span>
+                        <span class="option-desc">8×8 (32 pairs)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="setup-section">
+                <h2>Select Theme</h2>
+                <div class="theme-options">
+                    <button class="option-btn" data-theme="animals">
+                        <span class="option-title">🐾 Animals</span>
+                    </button>
+                    <button class="option-btn" data-theme="nature">
+                        <span class="option-title">🌿 Nature</span>
+                    </button>
+                    <button class="option-btn" data-theme="food">
+                        <span class="option-title">🍕 Food</span>
+                    </button>
+                    <button class="option-btn" data-theme="technology">
+                        <span class="option-title">💻 Technology</span>
+                    </button>
+                    <button class="option-btn" data-theme="travel">
+                        <span class="option-title">✈️ Travel</span>
+                    </button>
+                    <button class="option-btn" data-theme="sports">
+                        <span class="option-title">⚽ Sports</span>
+                    </button>
+                </div>
+            </div>
+
+            <button id="start-game-btn" class="start-btn" disabled>Start Game</button>
+        </main>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="container game-screen" style="display: none;">
+        <header>
+            <div class="game-header-top">
+                <h1>Memory Game</h1>
+                <button id="back-to-menu-btn" class="back-btn">← Back to Menu</button>
+            </div>
             <div class="score-board">
                 <div class="score-item">
-                    <span class="score-label">Current Score:</span>
+                    <span class="score-label">Time:</span>
+                    <span class="score-value" id="timer">0:00</span>
+                </div>
+                <div class="score-item">
+                    <span class="score-label">Score:</span>
                     <span class="score-value" id="current-score">0</span>
                 </div>
                 <div class="score-item">
@@ -28,7 +90,7 @@
         </main>
 
         <footer>
-            <p>Find all matching pairs! Click cards to flip them.</p>
+            <p>Find all matching pairs! Faster matches earn more points.</p>
         </footer>
     </div>
 

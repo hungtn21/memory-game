@@ -16,8 +16,141 @@ body {
 }
 
 .container {
-    max-width: 800px;
+    max-width: 900px;
     width: 100%;
+}
+
+/* Setup Screen Styles */
+.setup-screen header {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.subtitle {
+    color: #7f8c8d;
+    font-size: 1.1rem;
+    margin-top: 10px;
+}
+
+.setup-main {
+    background: white;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.setup-section {
+    margin-bottom: 35px;
+}
+
+.setup-section:last-of-type {
+    margin-bottom: 40px;
+}
+
+.setup-section h2 {
+    color: #34495e;
+    font-size: 1.3rem;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.difficulty-options,
+.theme-options {
+    display: grid;
+    gap: 12px;
+}
+
+.difficulty-options {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.theme-options {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.option-btn {
+    background: #f8f9fa;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    font-family: inherit;
+}
+
+.option-btn:hover {
+    background: #e9ecef;
+    transform: translateY(-2px);
+}
+
+.option-btn.selected {
+    background: #e3f2fd;
+    border-color: #3498db;
+    color: #3498db;
+}
+
+.option-title {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.option-desc {
+    font-size: 0.85rem;
+    color: #7f8c8d;
+}
+
+.start-btn {
+    width: 100%;
+    padding: 16px;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.start-btn:hover:not(:disabled) {
+    background: #2980b9;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+}
+
+.start-btn:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+}
+
+/* Game Screen Styles */
+.game-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.back-btn {
+    background: #ecf0f1;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #34495e;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.back-btn:hover {
+    background: #dfe6e9;
 }
 
 header {
@@ -28,7 +161,7 @@ header {
 h1 {
     color: #34495e;
     font-size: 2.5rem;
-    margin-bottom: 20px;
+    margin-bottom: 0;
     font-weight: 600;
     letter-spacing: -0.5px;
 }
@@ -36,7 +169,7 @@ h1 {
 .score-board {
     display: flex;
     justify-content: center;
-    gap: 50px;
+    gap: 40px;
     background: white;
     padding: 20px 40px;
     border-radius: 12px;
@@ -66,12 +199,23 @@ h1 {
 
 .game-board {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
     gap: 15px;
     padding: 20px;
     background: white;
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.game-board.easy {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.game-board.medium {
+    grid-template-columns: repeat(6, 1fr);
+}
+
+.game-board.hard {
+    grid-template-columns: repeat(8, 1fr);
 }
 
 .card {
@@ -164,13 +308,28 @@ footer {
 
 /* Responsive Design */
 @media (max-width: 768px) {
+    .difficulty-options,
+    .theme-options {
+        grid-template-columns: 1fr;
+    }
+
+    .setup-main {
+        padding: 30px 20px;
+    }
+
+    .game-header-top {
+        flex-direction: column;
+        gap: 15px;
+    }
+
     h1 {
         font-size: 2rem;
     }
 
     .score-board {
-        gap: 30px;
-        padding: 16px 30px;
+        gap: 20px;
+        padding: 16px 20px;
+        flex-wrap: wrap;
     }
 
     .score-value {
@@ -178,12 +337,12 @@ footer {
     }
 
     .game-board {
-        gap: 12px;
+        gap: 10px;
         padding: 15px;
     }
 
     .card-front {
-        font-size: 2.5rem;
+        font-size: 2rem;
     }
 }
 
@@ -193,8 +352,8 @@ footer {
     }
 
     .score-board {
-        gap: 20px;
-        padding: 12px 20px;
+        gap: 15px;
+        padding: 12px 15px;
     }
 
     .score-label {
@@ -202,16 +361,26 @@ footer {
     }
 
     .score-value {
-        font-size: 1.4rem;
+        font-size: 1.3rem;
     }
 
     .game-board {
-        gap: 10px;
+        gap: 8px;
         padding: 12px;
     }
 
+    .game-board.medium {
+        gap: 6px;
+        padding: 10px;
+    }
+
+    .game-board.hard {
+        gap: 4px;
+        padding: 8px;
+    }
+
     .card-front {
-        font-size: 2rem;
+        font-size: 1.5rem;
     }
 
     footer {

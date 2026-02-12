@@ -1,10 +1,13 @@
 import { env } from './env.js';
-// Unsplash API configuration
 const UNSPLASH_ACCESS_KEY = env.ACCESS_KEY;
-async function prepareGameImages() {
+const DIFFICULTY_CONFIG = {
+    easy: { pairCount: 8, gridSize: 4 },
+    medium: { pairCount: 18, gridSize: 6 },
+    hard: { pairCount: 32, gridSize: 8 }
+};
+async function prepareGameImages(theme, count) {
     try {
-        // Fetch 8 ảnh random từ Official Unsplash API
-        const response = await fetch(`https://api.unsplash.com/photos/random?count=8&query=animals`, {
+        const response = await fetch(`https://api.unsplash.com/photos/random?count=${count}&query=${theme}`, {
             headers: {
                 Authorization: `Client-ID ${UNSPLASH_ACCESS_KEY}`
             }
@@ -13,52 +16,182 @@ async function prepareGameImages() {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
         const photos = await response.json();
-        // Extract image URLs (small size - 400x300)
         const imageUrls = photos.map((photo) => photo.urls.small);
         return imageUrls;
     }
     catch (error) {
         console.error('Error fetching images from Unsplash:', error);
-        // Fallback: return placeholder images
-        return Array(8).fill('https://via.placeholder.com/200');
+        return [];
+    }
+}
+class GameSetup {
+    constructor() {
+        this.selectedDifficulty = null;
+        this.selectedTheme = null;
+        this.initializeSetupScreen();
+    }
+    initializeSetupScreen() {
+        const difficultyButtons = document.querySelectorAll('.difficulty-options .option-btn');
+        const themeButtons = document.querySelectorAll('.theme-options .option-btn');
+        const startButton = document.getElementById('start-game-btn');
+        difficultyButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                difficultyButtons.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                this.selectedDifficulty = btn.getAttribute('data-difficulty');
+                this.updateStartButton(startButton);
+            });
+        });
+        themeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                themeButtons.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                this.selectedTheme = btn.getAttribute('data-theme');
+                this.updateStartButton(startButton);
+            });
+        });
+        startButton.addEventListener('click', () => {
+            if (this.selectedDifficulty && this.selectedTheme) {
+                this.startGame();
+            }
+        });
+    }
+    updateStartButton(button) {
+        if (this.selectedDifficulty && this.selectedTheme) {
+            button.disabled = false;
+        }
+    }
+    startGame() {
+        if (!this.selectedDifficulty || !this.selectedTheme)
+            return;
+        const config = {
+            difficulty: this.selectedDifficulty,
+            theme: this.selectedTheme,
+            ...DIFFICULTY_CONFIG[this.selectedDifficulty]
+        };
+        // Hide setup screen and show game screen
+        const setupScreen = document.getElementById('setup-screen');
+        const gameScreen = document.getElementById('game-screen');
+        if (setupScreen && gameScreen) {
+            setupScreen.style.display = 'none';
+            gameScreen.style.display = 'block';
+        }
+        // Start the game
+        const game = new MemoryGame(config);
+        game.start();
     }
 }
 class MemoryGame {
-    constructor() {
+    constructor(config) {
         this.cards = [];
         this.bestScore = 0;
         this.currentScore = 0;
-        this.state = 0; // 0: waiting for first card, 1: waiting for second card
+        this.state = 0;
         this.firstCard = null;
         this.secondCard = null;
-        this.lockBoard = false; // Prevent clicking during card comparison
-        // Load best score from localStorage
-        const savedBestScore = localStorage.getItem('memoryGameBestScore');
+        this.lockBoard = false;
+        // Timer properties
+        this.startTime = 0;
+        this.elapsedTime = 0;
+        this.timerAnimationFrame = null;
+        this.matchCount = 0;
+        this.lastDisplayedTime = -1;
+        this.config = config;
+        const savedBestScore = localStorage.getItem(`memoryGameBestScore_${config.difficulty}`);
         if (savedBestScore) {
             this.bestScore = parseInt(savedBestScore, 10);
         }
+        this.initializeBackButton();
     }
-    // Method async để khởi tạo game
+    initializeBackButton() {
+        const backButton = document.getElementById('back-to-menu-btn');
+        if (backButton) {
+            backButton.addEventListener('click', () => {
+                this.stopTimer();
+                const setupScreen = document.getElementById('setup-screen');
+                const gameScreen = document.getElementById('game-screen');
+                if (setupScreen && gameScreen) {
+                    gameScreen.style.display = 'none';
+                    setupScreen.style.display = 'block';
+                }
+                // Re-initialize setup
+                new GameSetup();
+            });
+        }
+    }
     async start() {
-        const images = await prepareGameImages();
+        // Stop any existing timer first and reset display immediately
+        this.stopTimer();
+        this.elapsedTime = 0;
+        this.updateTimerDisplay();
+        const images = await prepareGameImages(this.config.theme, this.config.pairCount);
         this.initializeCards(images);
         this.shuffleCards();
         this.renderCards();
         this.renderScores();
+        this.startTimer();
         console.log('Game started with cards:', this.cards);
+    }
+    startTimer() {
+        // Stop any existing timer to prevent multiple timers
+        this.stopTimer();
+        this.startTime = Date.now();
+        this.elapsedTime = 0;
+        this.matchCount = 0;
+        this.lastDisplayedTime = 0;
+        const updateTimer = () => {
+            const newElapsedTime = Math.floor((Date.now() - this.startTime) / 1000);
+            // Only update if time has actually changed
+            if (newElapsedTime !== this.lastDisplayedTime) {
+                this.elapsedTime = newElapsedTime;
+                this.lastDisplayedTime = newElapsedTime;
+                this.updateTimerDisplay();
+            }
+            this.timerAnimationFrame = requestAnimationFrame(updateTimer);
+        };
+        this.timerAnimationFrame = requestAnimationFrame(updateTimer);
+    }
+    stopTimer() {
+        if (this.timerAnimationFrame !== null) {
+            cancelAnimationFrame(this.timerAnimationFrame);
+            this.timerAnimationFrame = null;
+        }
+        this.lastDisplayedTime = -1;
+    }
+    updateTimerDisplay() {
+        const timerEl = document.getElementById('timer');
+        if (timerEl) {
+            const minutes = Math.floor(this.elapsedTime / 60);
+            const seconds = this.elapsedTime % 60;
+            timerEl.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+    }
+    calculateMatchScore() {
+        // Base score depends on difficulty
+        const baseScores = { easy: 100, medium: 150, hard: 200 };
+        const baseScore = baseScores[this.config.difficulty];
+        // Points decrease over time: score = baseScore * (1 - elapsedTime / maxTime)
+        // For each difficulty, we expect different completion times
+        const expectedTimes = { easy: 120, medium: 240, hard: 360 }; // in seconds
+        const maxTime = expectedTimes[this.config.difficulty];
+        // Calculate time penalty (0 to 1, where 1 means no penalty)
+        const timeFactor = Math.max(0, 1 - (this.elapsedTime / maxTime));
+        // Position bonus: earlier matches get more points
+        const positionBonus = (this.config.pairCount - this.matchCount) / this.config.pairCount;
+        // Final score: base * timeFactor * (0.5 + 0.5 * positionBonus)
+        // The 0.5 ensures you always get at least half points
+        const score = Math.floor(baseScore * timeFactor * (0.5 + 0.5 * positionBonus));
+        return Math.max(10, score); // Minimum 10 points per match
     }
     initializeCards(images) {
         this.cards = [];
-        // Tạo 8 cặp cards (16 cards total)
-        for (let i = 0; i < 8; i++) {
-            // Card thứ nhất của cặp
+        for (let i = 0; i < this.config.pairCount; i++) {
             this.cards.push({
                 id: i * 2,
                 value: images[i] ?? '',
                 flipped: false,
                 matched: false
             });
-            // Card thứ hai của cặp (duplicate)
             this.cards.push({
                 id: i * 2 + 1,
                 value: images[i] ?? '',
@@ -79,32 +212,26 @@ class MemoryGame {
     }
     handleCardSelection(cardId) {
         const card = this.cards.find(c => c.id === cardId);
-        // Prevent invalid clicks
         if (!card || card.matched || this.lockBoard) {
             return;
         }
         if (card.flipped) {
-            //Flip again
             card.flipped = false;
             this.updateCardDisplay(card);
             this.resetSelection();
             this.state = 0;
-            return; // Ignore if card is already flipped
+            return;
         }
-        // Flip the card
         card.flipped = true;
         this.updateCardDisplay(card);
         if (this.state === 0) {
-            // First card selected
             this.firstCard = card;
             this.state = 1;
         }
         else if (this.state === 1) {
-            // Second card selected
             this.secondCard = card;
             this.state = 0;
             this.lockBoard = true;
-            // Check if cards match
             this.checkForMatch();
         }
     }
@@ -113,18 +240,16 @@ class MemoryGame {
             return;
         const isMatch = this.firstCard.value === this.secondCard.value;
         if (isMatch) {
-            // Cards match!
             this.firstCard.matched = true;
             this.secondCard.matched = true;
-            this.currentScore++;
+            this.matchCount++;
+            const matchScore = this.calculateMatchScore();
+            this.currentScore += matchScore;
             this.updateScore();
-            // Reset selection
             this.resetSelection();
-            // Check if game is won
             this.checkWinCondition();
         }
         else {
-            // Cards don't match - flip them back after delay
             setTimeout(() => {
                 if (this.firstCard && this.secondCard) {
                     this.firstCard.flipped = false;
@@ -141,37 +266,41 @@ class MemoryGame {
         this.secondCard = null;
         this.lockBoard = false;
     }
-    async updateScore() {
-        // Update best score if current is higher
+    updateScore() {
         if (this.currentScore > this.bestScore) {
             this.bestScore = this.currentScore;
-            localStorage.setItem('memoryGameBestScore', this.bestScore.toString());
+            localStorage.setItem(`memoryGameBestScore_${this.config.difficulty}`, this.bestScore.toString());
         }
         this.renderScores();
     }
     checkWinCondition() {
         const allMatched = this.cards.every(card => card.matched);
         if (allMatched) {
+            this.stopTimer();
             setTimeout(() => {
-                alert('🎉 You Win! Congratulations!');
+                const minutes = Math.floor(this.elapsedTime / 60);
+                const seconds = this.elapsedTime % 60;
+                const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                alert(`You Win!\nTime: ${timeStr}\nScore: ${this.currentScore}\nCongratulations!`);
                 this.resetGame();
             }, 500);
         }
     }
-    async resetGame() {
+    resetGame() {
         this.currentScore = 0;
         this.state = 0;
         this.firstCard = null;
         this.secondCard = null;
         this.lockBoard = false;
-        // Restart the game with new images
-        await this.start();
+        this.matchCount = 0;
+        this.start();
     }
     renderCards() {
         const gameBoard = document.getElementById('game-board');
         if (!gameBoard)
             return;
         gameBoard.innerHTML = '';
+        gameBoard.className = `game-board ${this.config.difficulty}`;
         this.cards.forEach(card => {
             const cardElement = document.createElement('div');
             cardElement.className = 'card';
@@ -190,7 +319,6 @@ class MemoryGame {
             cardInner.appendChild(cardFront);
             cardInner.appendChild(cardBack);
             cardElement.appendChild(cardInner);
-            // Add click event listener
             cardElement.addEventListener('click', () => {
                 this.handleCardSelection(card.id);
             });
@@ -222,7 +350,6 @@ class MemoryGame {
         }
     }
 }
-// Khởi tạo game với async pattern
-const game = new MemoryGame();
-game.start();
+// Initialize setup screen
+new GameSetup();
 //# sourceMappingURL=app.js.map
